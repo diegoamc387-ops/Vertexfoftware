@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vertex Academy - Sistema de Análisis Clínico</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root { --gold: #C9A34A; --dark: #0D0A07; --bg: #0A0704; --surface: #140D05; }
+        body { font-family: 'DM Sans', sans-serif; background-color: var(--bg); color: white; padding: 20px; line-height: 1.6; }
+        .wrapper { max-width: 800px; margin: auto; background: var(--surface); padding: 40px; border-radius: 20px; border: 1px solid rgba(201,163,74,0.2); }
+        h1 { color: var(--gold); text-align: center; letter-spacing: 2px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-size: 12px; color: var(--gold); text-transform: uppercase; margin-bottom: 5px; }
+        input, select { width: 100%; padding: 12px; background: #1C150B; border: 1px solid #333; color: white; border-radius: 8px; }
+        button { width: 100%; padding: 15px; background: var(--gold); color: black; border: none; font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 20px; }
+        
+        /* Estilos de los resultados e interpretaciones */
+        .card-resultado { background: #1C150B; padding: 20px; border-radius: 12px; margin-top: 20px; border-left: 5px solid var(--gold); display: none; }
+        .alerta { color: #ff4444; font-weight: bold; }
+        .normal { color: #44ff44; }
+        .interpretacion-box { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; margin-top: 10px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <h1>◈ VERTEX ACADEMY</h1>
+    <p style="text-align: center; color: #888;">Sistema de Inteligencia Nutricional v1.0</p>
+    
+    <div class="grid">
+        <div class="input-group">
+            <label>Nombre del Paciente</label>
+            <input type="text" id="nombre" placeholder="Nombre completo">
+        </div>
+        <div class="input-group">
+            <label>Hemoglobina Glicada (HbA1c %)</label>
+            <input type="number" id="hba1c" step="0.1" placeholder="Ej: 5.7">
+        </div>
+        <div class="input-group">
+            <label>Peso (kg)</label>
+            <input type="number" id="peso">
+        </div>
+        <div class="input-group">
+            <label>Talla (cm)</label>
+            <input type="number" id="talla">
+        </div>
+        <div class="input-group">
+            <label>Edad</label>
+            <input type="number" id="edad">
+        </div>
+        <div class="input-group">
+            <label>Sexo</label>
+            <select id="sexo">
+                <option value="M">Masculino</option>
+                <option value="F">Femenino</option>
+            </select>
+        </div>
+    </div>
+
+    <button onclick="analizarSistema()">EJECUTAR ANÁLISIS CLÍNICO</button>
+
+    <div id="pantalla-resultados" class="card-resultado">
+        <h3>RESULTADOS DEL ANÁLISIS</h3>
+        <div id="res-calculos"></div>
+        <div id="res-interpretacion" class="interpretacion-box"></div>
+        <button onclick="descargarInforme()" style="background: white; color: black;">DESCARGAR INFORME TIPO INBODY</button>
+    </div>
+</div>
+
+<script>
+function analizarSistema() {
+    // 1. Captura de datos
+    const d = {
+        nombre: document.getElementById('nombre').value,
+        hba1c: parseFloat(document.getElementById('hba1c').value),
+        peso: parseFloat(document.getElementById('peso').value),
+        talla: parseFloat(document.getElementById('talla').value) / 100, // a metros
+        edad: parseInt(document.getElementById('edad').value),
+        sexo: document.getElementById('sexo').value
+    };
+
+    // 2. Cálculos base
+    const imc = (d.peso / (d.talla * d.talla)).toFixed(1);
+    
+    // 3. SISTEMA DE REGLAS (Lógica IF)
+    let hallazgos = [];
+    let claseImc = "";
+
+    // Regla de IMC
+    if (imc < 18.5) { claseImc = "Bajo peso"; }
+    else if (imc < 25) { claseImc = "Normal"; }
+    else if (imc < 30) { claseImc = "Sobrepeso"; }
+    else { claseImc = "Obesidad"; }
+
+    // Regla de Diabetes (HbA1c)
+    if (d.hba1c >= 6.5) {
+        hallazgos.push("<span class='alerta'>🚨 RIESGO ALTO:</span> Los niveles de HbA1c sugieren criterios compatibles con Diabetes Mellitus.");
+    } else if (d.hba1c >= 5.7) {
+        hallazgos.push("<span class='alerta'>⚠️ PREDIABETES:</span> RIESGO MODERADO. Se sugiere intervención nutricional inmediata.");
+    } else {
+        hallazgos.push("<span class='normal'>✅ GLUCOSA:</span> Niveles de hemoglobina glicada dentro del rango normal.");
+    }
+
+    // Mostrar resultados en web
+    document.getElementById('res-calculos').innerHTML = `
+        <p><strong>Paciente:</strong> ${d.nombre}</p>
+        <p><strong>IMC:</strong> ${imc} (${claseImc})</p>
+    `;
+    document.getElementById('res-interpretacion').innerHTML = hallazgos.join("<br><br>");
+    document.getElementById('pantalla-resultados').style.display = 'block';
+}
+
+function descargarInforme() {
+    const area = document.getElementById('pantalla-resultados');
+    html2pdf().from(area).save('Informe_Clinico_Vertex.pdf');
+}
+</script>
+</body>
+</html>
